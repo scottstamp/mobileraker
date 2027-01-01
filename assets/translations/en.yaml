@@ -242,6 +242,7 @@ pages:
         lane_empty: Empty
         lane_loaded: Loaded
         runout: "Runout: {}"
+        eject: Eject
       bed_mesh_card:
         title: Bed Mesh
         profiles: Profiles

@@ -104,6 +104,7 @@ void main() {
 
       expect(lane.name, 'CANVAS_3');
       expect(lane.unit, 'CANVAS_1');
+      expect(lane.extruder, 'extruder');
       expect(lane.color, '#FF8B00');
       expect(lane.hexColor, 'FF8B00');
       expect(lane.material, 'PLA');

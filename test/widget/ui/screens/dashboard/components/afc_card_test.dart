@@ -5,6 +5,7 @@
 
 import 'package:common/data/dto/machine/afc/afc.dart';
 import 'package:common/data/dto/machine/afc/afc_lane.dart';
+import 'package:common/data/dto/machine/print_state_enum.dart';
 import 'package:common/data/dto/server/klipper.dart';
 import 'package:common/service/setting_service.dart';
 import 'package:common/service/ui/bottom_sheet_service_interface.dart';
@@ -56,6 +57,7 @@ void main() {
     Afc? afc = afc,
     Map<String, AfcLane> lanes = lanes,
     KlipperState klippy = KlipperState.ready,
+    PrintState printState = PrintState.standby,
     BottomSheetResult? sheetResult,
   }) async {
     rpc = FakeJsonRpcClient();
@@ -68,7 +70,7 @@ void main() {
           machine,
           client: rpc,
           klipper: Fixtures.klipper(state: klippy),
-          printer: Fixtures.printer().copyWith(afc: afc, afcLanes: lanes),
+          printer: Fixtures.printer(state: printState).copyWith(afc: afc, afcLanes: lanes),
         ),
       ],
     );
@@ -79,6 +81,17 @@ void main() {
     for (final c in rpc.calls)
       if (c.method == 'printer.gcode.script') c.params['script'] as String,
   ];
+
+  // Nothing in the toolhead
+  final freeAfc = afc.copyWith(currentLoad: null);
+  final freeLanes = {...lanes, 'CANVAS_1': lanes['CANVAS_1']!.copyWith(toolLoaded: false)};
+
+  // The buttons with the [label] of the lanes with filament, in the order of the lanes: CANVAS_1, CANVAS_2
+  Finder action(String label) =>
+      find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is OutlinedButton));
+
+  bool enabled(WidgetTester tester, String label, int lane) =>
+      tester.widget<OutlinedButton>(action(label).at(lane)).enabled;
 
   testWidgets('shows the lanes with their filament', (tester) async {
     await pumpCard(tester);
@@ -235,5 +248,168 @@ void main() {
     expect(sheets.shown, isEmpty);
     expect(find.byIcon(Icons.edit_outlined), findsNothing);
     await tester.unmountApp();
+  });
+
+  group('load, unload and eject', () {
+    testWidgets('only lanes with filament have the buttons', (tester) async {
+      await pumpCard(tester);
+
+      expect(action('Load'), findsNWidgets(2));
+      expect(action('Unload'), findsNWidgets(2));
+      expect(action('Eject'), findsNWidgets(2));
+      await tester.unmountApp();
+    });
+
+    testWidgets('the lane in the toolhead can only be unloaded', (tester) async {
+      await pumpCard(tester);
+
+      expect(enabled(tester, 'Load', 0), isFalse);
+      expect(enabled(tester, 'Unload', 0), isTrue);
+      expect(enabled(tester, 'Eject', 0), isFalse);
+      await tester.unmountApp();
+    });
+
+    testWidgets('the other lanes can only be ejected while a lane is in the toolhead', (tester) async {
+      await pumpCard(tester);
+
+      expect(enabled(tester, 'Load', 1), isFalse);
+      expect(enabled(tester, 'Unload', 1), isFalse);
+      expect(enabled(tester, 'Eject', 1), isTrue);
+      await tester.unmountApp();
+    });
+
+    testWidgets('the lane AFC reports as loaded counts as in the toolhead', (tester) async {
+      await pumpCard(tester, lanes: freeLanes);
+
+      expect(enabled(tester, 'Unload', 0), isTrue);
+      expect(enabled(tester, 'Eject', 0), isFalse);
+      expect(enabled(tester, 'Load', 1), isFalse);
+      await tester.unmountApp();
+    });
+
+    testWidgets('every lane can be loaded or ejected while the toolhead is free', (tester) async {
+      await pumpCard(tester, afc: freeAfc, lanes: freeLanes);
+
+      for (final lane in [0, 1]) {
+        expect(enabled(tester, 'Load', lane), isTrue);
+        expect(enabled(tester, 'Unload', lane), isFalse);
+        expect(enabled(tester, 'Eject', lane), isTrue);
+      }
+      await tester.unmountApp();
+    });
+
+    testWidgets('a lane in another toolhead does not block loading', (tester) async {
+      await pumpCard(
+        tester,
+        lanes: {
+          ...lanes,
+          'CANVAS_1': lanes['CANVAS_1']!.copyWith(extruder: 'extruder'),
+          'CANVAS_2': lanes['CANVAS_2']!.copyWith(extruder: 'extruder1'),
+        },
+      );
+
+      expect(enabled(tester, 'Load', 0), isFalse);
+      expect(enabled(tester, 'Load', 1), isTrue);
+      await tester.unmountApp();
+    });
+
+    testWidgets('a lane in the same toolhead blocks loading', (tester) async {
+      await pumpCard(
+        tester,
+        lanes: {
+          ...lanes,
+          'CANVAS_1': lanes['CANVAS_1']!.copyWith(extruder: 'extruder'),
+          'CANVAS_2': lanes['CANVAS_2']!.copyWith(extruder: 'extruder'),
+        },
+      );
+
+      expect(enabled(tester, 'Load', 1), isFalse);
+      await tester.unmountApp();
+    });
+
+    testWidgets('nothing is unloaded during a print, other lanes can still be ejected', (tester) async {
+      await pumpCard(tester, printState: PrintState.printing);
+
+      expect(enabled(tester, 'Unload', 0), isFalse);
+      expect(enabled(tester, 'Eject', 0), isFalse);
+      expect(enabled(tester, 'Eject', 1), isTrue);
+      await tester.unmountApp();
+    });
+
+    testWidgets('nothing is loaded during a print', (tester) async {
+      await pumpCard(tester, afc: freeAfc, lanes: freeLanes, printState: PrintState.printing);
+
+      expect(enabled(tester, 'Load', 0), isFalse);
+      expect(enabled(tester, 'Load', 1), isFalse);
+      await tester.unmountApp();
+    });
+
+    testWidgets('a paused print allows to unload', (tester) async {
+      await pumpCard(tester, printState: PrintState.paused);
+
+      expect(enabled(tester, 'Unload', 0), isTrue);
+      await tester.unmountApp();
+    });
+
+    testWidgets('a paused print allows to load', (tester) async {
+      await pumpCard(tester, afc: freeAfc, lanes: freeLanes, printState: PrintState.paused);
+
+      expect(enabled(tester, 'Load', 1), isTrue);
+      await tester.unmountApp();
+    });
+
+    testWidgets('all buttons are disabled while Klipper can not receive commands', (tester) async {
+      await pumpCard(tester, afc: freeAfc, lanes: freeLanes, klippy: KlipperState.shutdown);
+
+      for (final label in ['Load', 'Unload', 'Eject']) {
+        expect(enabled(tester, label, 0), isFalse, reason: label);
+        expect(enabled(tester, label, 1), isFalse, reason: label);
+      }
+      await tester.unmountApp();
+    });
+
+    testWidgets('unload sends TOOL_UNLOAD for the lane', (tester) async {
+      await pumpCard(tester);
+
+      await tester.tap(action('Unload').at(0));
+      await tester.pumpAndSettle();
+
+      expect(scripts(), ['TOOL_UNLOAD LANE=CANVAS_1']);
+      expect(sheets.shown, isEmpty);
+      await tester.unmountApp();
+    });
+
+    testWidgets('eject sends LANE_UNLOAD for the lane', (tester) async {
+      await pumpCard(tester);
+
+      await tester.tap(action('Eject').at(1));
+      await tester.pumpAndSettle();
+
+      expect(scripts(), ['LANE_UNLOAD LANE=CANVAS_2']);
+      expect(sheets.shown, isEmpty);
+      await tester.unmountApp();
+    });
+
+    testWidgets('load sends CHANGE_TOOL for the lane', (tester) async {
+      await pumpCard(tester, afc: freeAfc, lanes: freeLanes);
+
+      await tester.tap(action('Load').at(1));
+      await tester.pumpAndSettle();
+
+      expect(scripts(), ['CHANGE_TOOL LANE=CANVAS_2']);
+      expect(sheets.shown, isEmpty);
+      await tester.unmountApp();
+    });
+
+    testWidgets('a disabled button sends nothing', (tester) async {
+      await pumpCard(tester);
+
+      await tester.tap(action('Load').at(1), warnIfMissed: false);
+      await tester.tap(action('Eject').at(0), warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(scripts(), isEmpty);
+      await tester.unmountApp();
+    });
   });
 }

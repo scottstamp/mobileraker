@@ -7,10 +7,12 @@
 
 import 'package:common/data/dto/machine/afc/afc.dart';
 import 'package:common/data/dto/machine/afc/afc_lane.dart';
+import 'package:common/data/dto/machine/print_state_enum.dart';
 import 'package:common/service/moonraker/klippy_service.dart';
 import 'package:common/service/moonraker/printer_service.dart';
 import 'package:common/service/setting_service.dart';
 import 'package:common/service/ui/bottom_sheet_service_interface.dart';
+import 'package:common/ui/components/async_button_.dart';
 import 'package:common/ui/components/async_guard.dart';
 import 'package:common/ui/components/skeletons/card_title_skeleton.dart';
 import 'package:common/ui/components/skeletons/skeleton_box.dart';
@@ -34,6 +36,7 @@ part 'afc_card.g.dart';
 
 /// Shows the lanes of the Armored Turtle AFC add-on (https://www.afcproject.dev) with the filament that is in them.
 /// Tapping a lane edits its filament (color, material and remaining weight) and its runout lane.
+/// The buttons of a lane load its filament into the toolhead, unload it from there or eject it from the lane.
 class AfcCard extends HookConsumerWidget {
   const AfcCard({super.key, required this.machineUUID});
 
@@ -165,8 +168,11 @@ class _CardBody extends ConsumerWidget {
           for (final lane in lanes)
             _LaneTile(
               lane: lane,
-              loaded: lane.toolLoaded || afc?.currentLoad == lane.name,
+              loaded: model.isLoaded(lane),
               onTap: model.klippyCanReceiveCommands ? () => controller.onEditLane(lane) : null,
+              onLoad: model.canLoad(lane) ? () => controller.onLoadLane(lane) : null,
+              onUnload: model.canUnload(lane) ? () => controller.onUnloadLane(lane) : null,
+              onEject: model.canEject(lane) ? () => controller.onEjectLane(lane) : null,
             ),
         ],
       ],
@@ -175,7 +181,14 @@ class _CardBody extends ConsumerWidget {
 }
 
 class _LaneTile extends StatelessWidget {
-  const _LaneTile({required this.lane, required this.loaded, required this.onTap});
+  const _LaneTile({
+    required this.lane,
+    required this.loaded,
+    required this.onTap,
+    required this.onLoad,
+    required this.onUnload,
+    required this.onEject,
+  });
 
   final AfcLane lane;
 
@@ -184,6 +197,15 @@ class _LaneTile extends StatelessWidget {
 
   /// Null if the lane can not be edited right now
   final VoidCallback? onTap;
+
+  /// Null if the filament can not be loaded into the toolhead right now
+  final Future<void> Function()? onLoad;
+
+  /// Null if the filament can not be unloaded from the toolhead right now
+  final Future<void> Function()? onUnload;
+
+  /// Null if the filament can not be ejected from the lane right now
+  final Future<void> Function()? onEject;
 
   @override
   Widget build(BuildContext context) {
@@ -201,55 +223,108 @@ class _LaneTile extends StatelessWidget {
         tr('pages.dashboard.control.afc_card.runout', args: [lane.runoutLane!]),
     ];
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            Opacity(
-              opacity: lane.isEmpty ? 0.35 : 1,
-              child: SpoolWidget(color: lane.hexColor, height: 44),
-            ),
-            const Gap(12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Opacity(
+                  opacity: lane.isEmpty ? 0.35 : 1,
+                  child: SpoolWidget(color: lane.hexColor, height: 44),
+                ),
+                const Gap(12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Flexible(
-                        child: Text(
-                          lane.name,
-                          style: themeData.textTheme.titleMedium,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              lane.name,
+                              style: themeData.textTheme.titleMedium,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          for (final tool in lane.map) ...[const Gap(6), _Badge(label: tool)],
+                        ],
+                      ),
+                      if (details.isNotEmpty)
+                        Text(
+                          details.join(' · '),
+                          style: themeData.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                      for (final tool in lane.map) ...[const Gap(6), _Badge(label: tool)],
                     ],
                   ),
-                  if (details.isNotEmpty)
-                    Text(
-                      details.join(' · '),
-                      style: themeData.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                ),
+                if (loaded) ...[
+                  const Gap(8),
+                  _Badge(label: tr('pages.dashboard.control.afc_card.lane_loaded'), highlighted: true),
                 ],
-              ),
+                if (onTap != null) ...[
+                  const Gap(8),
+                  Icon(Icons.edit_outlined, size: 18, color: colorScheme.onSurfaceVariant),
+                ],
+              ],
             ),
-            if (loaded) ...[
-              const Gap(8),
-              _Badge(label: tr('pages.dashboard.control.afc_card.lane_loaded'), highlighted: true),
-            ],
-            if (onTap != null) ...[
-              const Gap(8),
-              Icon(Icons.edit_outlined, size: 18, color: colorScheme.onSurfaceVariant),
-            ],
-          ],
+          ),
         ),
+        // As in Mainsail: a lane without filament has nothing to move
+        if (lane.prep && lane.load)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _LaneAction(icon: Icons.arrow_downward, label: tr('general.load'), onPressed: onLoad),
+                ),
+                const Gap(8),
+                Expanded(
+                  child: _LaneAction(icon: Icons.arrow_upward, label: tr('general.unload'), onPressed: onUnload),
+                ),
+                const Gap(8),
+                Expanded(
+                  child: _LaneAction(
+                    icon: Icons.eject,
+                    label: tr('pages.dashboard.control.afc_card.eject'),
+                    onPressed: onEject,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LaneAction extends StatelessWidget {
+  const _LaneAction({required this.icon, required this.label, required this.onPressed});
+
+  final IconData icon;
+  final String label;
+
+  /// Null if the action is not possible right now
+  final Future<void> Function()? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return AsyncOutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
       ),
+      icon: Icon(icon, size: 18),
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      onPressed: onPressed,
     );
   }
 }
@@ -298,10 +373,14 @@ class _AfcCardController extends _$AfcCardController {
     final klippyCanReceiveAsync = ref.watch(
       klipperProvider(machineUUID).selectAs((data) => data.klippyCanReceiveCommands),
     );
+    final isPrintingAsync = ref.watch(
+      printerProvider(machineUUID).selectAs((data) => data.print.state == PrintState.printing),
+    );
     final afcAsync = ref.watch(printerProvider(machineUUID).selectAs((data) => data.afc));
     final lanesAsync = ref.watch(printerProvider(machineUUID).selectAs((data) => data.afcLanes));
 
     final klippyCanReceiveCommands = klippyCanReceiveAsync.requireValue;
+    final isPrinting = isPrintingAsync.requireValue;
     final afc = afcAsync.requireValue;
     final lanesByName = lanesAsync.requireValue;
 
@@ -312,7 +391,12 @@ class _AfcCardController extends _$AfcCardController {
         if (afc?.lanes.contains(lane.name) != true) lane,
     ];
 
-    final model = _Model(klippyCanReceiveCommands: klippyCanReceiveCommands, afc: afc, lanes: lanes);
+    final model = _Model(
+      klippyCanReceiveCommands: klippyCanReceiveCommands,
+      isPrinting: isPrinting,
+      afc: afc,
+      lanes: lanes,
+    );
 
     if (_wroteValue != model.showCard) {
       _wroteValue = model.showCard;
@@ -348,6 +432,15 @@ class _AfcCardController extends _$AfcCardController {
     if (!ref.mounted || !edit.runoutChanged) return;
     await ref.read(printerServiceProvider(machineUUID)).afcSetLaneRunout(lane.name, edit.runoutLane);
   }
+
+  /// Loads the filament of the [lane] into the toolhead.
+  Future<void> onLoadLane(AfcLane lane) => ref.read(printerServiceProvider(machineUUID)).afcLoadLane(lane.name);
+
+  /// Pulls the filament of the [lane] out of the toolhead, it stays in the lane.
+  Future<void> onUnloadLane(AfcLane lane) => ref.read(printerServiceProvider(machineUUID)).afcUnloadLane(lane.name);
+
+  /// Pulls the filament out of the [lane], so that its spool can be removed.
+  Future<void> onEjectLane(AfcLane lane) => ref.read(printerServiceProvider(machineUUID)).afcEjectLane(lane.name);
 }
 
 class _AfcCardPreviewController extends _AfcCardController {
@@ -380,6 +473,21 @@ class _AfcCardPreviewController extends _AfcCardController {
   Future<void> onEditLane(AfcLane lane) async {
     // do nothing in preview
   }
+
+  @override
+  Future<void> onLoadLane(AfcLane lane) async {
+    // do nothing in preview
+  }
+
+  @override
+  Future<void> onUnloadLane(AfcLane lane) async {
+    // do nothing in preview
+  }
+
+  @override
+  Future<void> onEjectLane(AfcLane lane) async {
+    // do nothing in preview
+  }
 }
 
 @freezed
@@ -388,11 +496,29 @@ sealed class _Model with _$Model {
 
   const factory _Model({
     required bool klippyCanReceiveCommands,
+
+    /// A print is running, a paused print does not count
+    @Default(false) bool isPrinting,
     required Afc? afc,
     @Default([]) List<AfcLane> lanes,
   }) = __Model;
 
   bool get showCard => afc != null && lanes.isNotEmpty;
+
+  /// The filament of the [lane] is in the toolhead
+  bool isLoaded(AfcLane lane) => lane.toolLoaded || afc?.currentLoad == lane.name;
+
+  // The rules of Mainsail: the toolhead is not touched during a print, a lane in the toolhead can not be ejected.
+  // On top of them a lane is only loaded into a free toolhead, AFC would swap the filament otherwise.
+
+  bool canLoad(AfcLane lane) =>
+      klippyCanReceiveCommands &&
+      !isPrinting &&
+      !lanes.any((other) => other.extruder == lane.extruder && isLoaded(other));
+
+  bool canUnload(AfcLane lane) => klippyCanReceiveCommands && !isPrinting && isLoaded(lane);
+
+  bool canEject(AfcLane lane) => klippyCanReceiveCommands && !isLoaded(lane);
 
   /// The [lanes] grouped by their unit, keeping the order of the lanes.
   List<(String?, List<AfcLane>)> get lanesByUnit {

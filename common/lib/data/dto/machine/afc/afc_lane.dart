@@ -11,6 +11,7 @@ part 'afc_lane.g.dart';
 // "AFC_lane lane1": {
 //   "name": "lane1",
 //   "unit": "Turtle_1",
+//   "extruder": "extruder",
 //   "color": "#FF8B00",
 //   "material": "PLA",
 //   "weight": 806.72,
@@ -33,6 +34,9 @@ sealed class AfcLane with _$AfcLane {
 
     /// Name of the unit (e.g. a Box Turtle) the lane is part of
     String? unit,
+
+    /// Name of the extruder (toolhead) the lane feeds
+    String? extruder,
 
     /// Color as reported by AFC, e.g. `#FF8B00`. Use [hexColor] for a normalized value.
     String? color,

@@ -611,6 +611,15 @@ class PrinterService {
   Future<bool> afcSetLaneRunout(String lane, String? runoutLane) =>
       gCode('SET_RUNOUT LANE=$lane RUNOUT=${runoutLane ?? 'NONE'}');
 
+  /// Armored Turtle AFC add-on: loads the filament of the [lane] into the toolhead.
+  Future<bool> afcLoadLane(String lane) => gCode('CHANGE_TOOL LANE=$lane');
+
+  /// Armored Turtle AFC add-on: pulls the filament of the [lane] out of the toolhead, it stays in the lane.
+  Future<bool> afcUnloadLane(String lane) => gCode('TOOL_UNLOAD LANE=$lane');
+
+  /// Armored Turtle AFC add-on: pulls the filament out of the [lane], so that its spool can be removed.
+  Future<bool> afcEjectLane(String lane) => gCode('LANE_UNLOAD LANE=$lane');
+
   String _gcodeMoveCode(String axis, double value) {
     return '$axis${value <= 0 ? '' : '+'}${value.toStringAsFixed(2)}';
   }

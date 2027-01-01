@@ -49,6 +49,16 @@ sealed class KlipperInstance with _$KlipperInstance {
 
   bool get hasUpdateManagerComponent => components.contains('update_manager');
 
+  bool get hasWebcamComponent => components.contains('webcam');
+
+  /// Whether Moonraker's webcam API can be used. It works properly since v0.8.0-80, for older versions the app keeps
+  /// the webcams in Moonraker's database.
+  ///
+  /// A Moonraker that can not tell its own version reports `?`, which is parsed as the fallback version. That is not
+  /// an old Moonraker: there the webcam component tells whether the API is available.
+  bool get hasWebcamApi =>
+      moonrakerVersion.isFallback ? hasWebcamComponent : moonrakerVersion.compareTo(0, 8, 0, 80) >= 0;
+
   factory KlipperInstance.fromJson(Map<String, dynamic> json) => _$KlipperInstanceFromJson(json);
 
   factory KlipperInstance.partialUpdate(

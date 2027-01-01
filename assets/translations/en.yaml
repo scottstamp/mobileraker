@@ -1431,6 +1431,15 @@ pages:
         ios_hint: Hold your iPhone near the tag.
         disabled: NFC is turned off. Turn it on in the system settings to scan tags.
       linked: Tag linked
+      written: Tag linked and written
+      write_again: Hold the same tag to your phone again to write it.
+      write_failed: 'Nothing was written on the tag: {}'
+      write_errors:
+        readOnly: the tag is write protected
+        unsupported: this kind of tag can not store data
+        tooSmall: the tag is too small
+        otherTag: another tag was held to the phone
+        failed: the tag was moved away too early
       unlinked: Tag unlinked
       error: 'Could not update the tag: {}'
       move:

@@ -593,6 +593,24 @@ class PrinterService {
     await gCode('BED_MESH_CLEAR');
   }
 
+  /// Armored Turtle AFC add-on: sets the filament that is in [lane]. Only the passed values are changed.
+  ///
+  /// [hexColor] as `RRGGBB`, [material] e.g. `PETG`, [weight] is the remaining filament in gram.
+  Future<bool> afcSetLaneFilament(String lane, {String? hexColor, String? material, int? weight}) async {
+    final commands = [
+      if (hexColor != null) 'SET_COLOR LANE=$lane COLOR=$hexColor',
+      if (material != null) 'SET_MATERIAL LANE=$lane MATERIAL=$material',
+      if (weight != null) 'SET_WEIGHT LANE=$lane WEIGHT=$weight',
+    ];
+    if (commands.isEmpty) return true;
+
+    return gCode(commands.join('\n'));
+  }
+
+  /// Armored Turtle AFC add-on: sets the lane AFC continues with once [lane] runs out, null for none.
+  Future<bool> afcSetLaneRunout(String lane, String? runoutLane) =>
+      gCode('SET_RUNOUT LANE=$lane RUNOUT=${runoutLane ?? 'NONE'}');
+
   String _gcodeMoveCode(String axis, double value) {
     return '$axis${value <= 0 ? '' : '+'}${value.toStringAsFixed(2)}';
   }

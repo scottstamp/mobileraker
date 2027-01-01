@@ -185,5 +185,51 @@ void main() {
       final updatedBuilder = builder.partialUpdateField('fan_generic hotend_fan', json);
       expect(updatedBuilder.fans[key]!.speed, 100);
     });
+
+    test('Update AFC', () {
+      final json = {
+        'AFC': {
+          'current_load': 'CANVAS_1',
+          'current_state': 'Idle',
+          'lanes': ['CANVAS_1', 'CANVAS_2'],
+        },
+      };
+
+      final printer = builder.partialUpdateField('AFC', json).build();
+
+      expect(printer.afc, isNotNull);
+      expect(printer.afc!.currentLoad, 'CANVAS_1');
+      expect(printer.afc!.lanes, ['CANVAS_1', 'CANVAS_2']);
+    });
+
+    test('Update AFC lanes, keeping the case of their names', () {
+      builder.partialUpdateField('AFC_lane CANVAS_1', {
+        'AFC_lane CANVAS_1': {'color': '#000000', 'material': 'PETG', 'weight': 742.0},
+      });
+      builder.partialUpdateField('AFC_lane CANVAS_2', {
+        'AFC_lane CANVAS_2': {'color': '#FF8B00', 'material': 'PLA', 'weight': 807.0},
+      });
+      // A later status update only holds what changed
+      builder.partialUpdateField('AFC_lane CANVAS_1', {
+        'AFC_lane CANVAS_1': {'weight': 700.5},
+      });
+
+      final printer = builder.build();
+
+      expect(printer.afcLanes.keys, ['CANVAS_1', 'CANVAS_2']);
+      expect(printer.afcLanes['CANVAS_1']!.name, 'CANVAS_1');
+      expect(printer.afcLanes['CANVAS_1']!.material, 'PETG');
+      expect(printer.afcLanes['CANVAS_1']!.weight, 700.5);
+      expect(printer.afcLanes['CANVAS_2']!.hexColor, 'FF8B00');
+    });
+
+    test('The other AFC objects are ignored', () {
+      // Same data as AFC_lane, subscribing to them would only double the traffic
+      final updated = builder.partialUpdateField('AFC_stepper CANVAS_1', {
+        'AFC_stepper CANVAS_1': {'material': 'PETG'},
+      });
+
+      expect(updated.afcLanes, isEmpty);
+    });
   });
 }

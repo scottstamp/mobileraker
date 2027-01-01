@@ -42,6 +42,8 @@ enum ConfigFileObjectIdentifiers {
   z_thermal_adjust(null),
   beacon(null),
   beacon_model(null),
+  afc(null), // Armored Turtle AFC add-on: the `AFC` object
+  afc_lane(null), // Armored Turtle AFC add-on: `AFC_lane <name>`
   ;
 
   /// IF it is possible to check a object with a == (null) or startsWith (true)

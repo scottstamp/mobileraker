@@ -17,6 +17,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../enums/eta_data_source.dart';
 import '../config/config_file.dart';
 import '../files/gcode_file.dart';
+import 'afc/afc.dart';
+import 'afc/afc_lane.dart';
 import 'beacon.dart';
 import 'bed_screw.dart';
 import 'display_status.dart';
@@ -62,6 +64,7 @@ sealed class Printer with _$Printer {
     ZThermalAdjust? zThermalAdjust,
     Beacon? beacon,
     PrintTaskConfig? printTaskConfig, // Custom Snapmaker U1 object!
+    Afc? afc, // Armored Turtle AFC add-on
     @Default({}) Map<(ConfigFileObjectIdentifiers, String), NamedFan> fans,
     @Default({}) Map<String, TemperatureSensor> temperatureSensors,
     @Default({}) Map<(ConfigFileObjectIdentifiers, String), Pin> outputPins,
@@ -70,6 +73,7 @@ sealed class Printer with _$Printer {
     @Default({}) Map<(ConfigFileObjectIdentifiers, String), Led> leds,
     @Default({}) Map<String, GenericHeater> genericHeaters,
     @Default({}) Map<(ConfigFileObjectIdentifiers, String), FilamentSensor> filamentSensors,
+    @Default({}) Map<String, AfcLane> afcLanes, // Armored Turtle AFC add-on, by lane name
   }) = _Printer;
 
   bool get hasExtruder => extruders.isNotEmpty;

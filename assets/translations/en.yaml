@@ -237,6 +237,11 @@ pages:
         retract_speed: Retract Speed
         extra_unretract_length: Extra Unretract Length
         unretract_speed: Unretract Speed
+      afc_card:
+        title: AFC
+        lane_empty: Empty
+        lane_loaded: Loaded
+        runout: "Runout: {}"
       bed_mesh_card:
         title: Bed Mesh
         profiles: Profiles
@@ -1657,6 +1662,15 @@ components:
       subtitle: Display non-printing movement
   select_color_sheet:
     title: Select Color
+  afc_lane_edit_sheet:
+    title: "Edit {}"
+    color: Color
+    material: Material
+    material_invalid: Only letters, digits and + - _ . are allowed
+    weight: Remaining weight
+    weight_invalid: Enter a weight of up to {} g
+    runout: Runout lane
+    runout_hint: AFC continues with this lane once the filament of this one runs out.
   ad_banner:
     failed:
       title: Ad not available

@@ -176,6 +176,16 @@ class _PreviewPrinterService implements PrinterService {
   }
 
   @override
+  Future<bool> afcSetLaneFilament(String lane, {String? hexColor, String? material, int? weight}) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<bool> afcSetLaneRunout(String lane, String? runoutLane) {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<bool> bedMeshLevel() {
     throw UnimplementedError();
   }

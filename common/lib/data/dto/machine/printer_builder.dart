@@ -19,6 +19,8 @@ import 'package:common/util/logger.dart';
 import '../config/config_file.dart';
 import '../config/config_file_object_identifiers_enum.dart';
 import '../files/gcode_file.dart';
+import 'afc/afc.dart';
+import 'afc/afc_lane.dart';
 import 'bed_screw.dart';
 import 'display_status.dart';
 import 'exclude_object.dart';
@@ -38,6 +40,8 @@ import 'toolhead.dart';
 import 'virtual_sd_card.dart';
 
 final Map<ConfigFileObjectIdentifiers, Function?> _partialUpdateMethodMappings = {
+  ConfigFileObjectIdentifiers.afc: PrinterBuilder._updateAfc,
+  ConfigFileObjectIdentifiers.afc_lane: PrinterBuilder._updateAfcLane,
   ConfigFileObjectIdentifiers.beacon: PrinterBuilder._updateBeacon,
   ConfigFileObjectIdentifiers.bed_mesh: PrinterBuilder._updateBedMesh,
   ConfigFileObjectIdentifiers.bed_screws: PrinterBuilder._updateBedScrew,
@@ -124,6 +128,8 @@ class PrinterBuilder {
         zThermalAdjust = printer.zThermalAdjust,
         beacon = printer.beacon,
         printTaskConfig = printer.printTaskConfig,
+        afc = printer.afc,
+        afcLanes = printer.afcLanes,
         currentFile = printer.currentFile;
 
   Toolhead? toolhead;
@@ -146,6 +152,8 @@ class PrinterBuilder {
   BedMesh? bedMesh;
   ZThermalAdjust? zThermalAdjust;
   Beacon? beacon;
+  Afc? afc;
+  Map<String, AfcLane> afcLanes = {};
   Map<(ConfigFileObjectIdentifiers, String), NamedFan> fans = {};
   Map<String, TemperatureSensor> temperatureSensors = {};
   Map<(ConfigFileObjectIdentifiers, String), Pin> outputPins = {};
@@ -197,7 +205,9 @@ class PrinterBuilder {
       filamentSensors: Map.unmodifiable(filamentSensors),
       zThermalAdjust: zThermalAdjust,
       beacon: beacon,
-      printTaskConfig: printTaskConfig
+      printTaskConfig: printTaskConfig,
+      afc: afc,
+      afcLanes: Map.unmodifiable(afcLanes),
     );
     return printer;
   }
@@ -227,6 +237,15 @@ class PrinterBuilder {
   ////////////////////////////////
   // CODE to update fields      //
   ////////////////////////////////
+
+  static PrinterBuilder _updateAfc(Map<String, dynamic> json, PrinterBuilder builder) {
+    return builder..afc = Afc.partialUpdate(builder.afc, json);
+  }
+
+  static PrinterBuilder _updateAfcLane(String lane, Map<String, dynamic> json, PrinterBuilder builder) {
+    final afcLane = builder.afcLanes[lane] ?? AfcLane(name: lane);
+    return builder..afcLanes = {...builder.afcLanes, lane: AfcLane.partialUpdate(afcLane, json)};
+  }
 
   static PrinterBuilder _updateBeacon(Map<String, dynamic> json, PrinterBuilder builder) {
     return builder..beacon = Beacon.partialUpdate(builder.beacon, json);

@@ -245,6 +245,7 @@ enum UiKeys implements KeyValueStoreKey {
   hadFirmwareRetraction('hFwRetr'),
   hadMoreMacros('hMoreMacros'),
   hadExtruder('hExtruder'),
+  hadAfc('hAfc'),
   hideWebcam('hideWebcam'),
   // Name of the SpoolGroupBy the Spoolman page's spools are grouped by, 'none' for the flat list
   spoolmanGroupBy('smGroupBy'),

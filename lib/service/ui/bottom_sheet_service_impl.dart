@@ -28,6 +28,7 @@ import 'package:mobileraker_pro/service/ui/pro_sheet_type.dart';
 import 'package:mobileraker_pro/spoolman/ui/select_spoolman_sheet.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
 
+import '../../ui/components/bottomsheet/afc_lane_edit_sheet.dart';
 import '../../ui/components/bottomsheet/color_picker_sheet.dart';
 import '../../ui/components/bottomsheet/dashboard_cards_sheet.dart';
 import '../../ui/components/bottomsheet/dashboard_layout_sheet.dart';
@@ -58,6 +59,7 @@ enum SheetType implements BottomSheetIdentifierMixin {
   updateRecover,
   updateLog,
   powerDevices,
+  afcLaneEdit,
 }
 
 BottomSheetService bottomSheetServiceImpl(Ref ref) => BottomSheetServiceImpl(ref);
@@ -377,6 +379,21 @@ class BottomSheetServiceImpl implements BottomSheetService {
           key: state.pageKey,
           name: state.name,
           child: PowerDevicesBottomSheet(machineUUID: state.extra as String),
+        );
+      },
+    ),
+    GoRoute(
+      name: SheetType.afcLaneEdit.name,
+      path: '/sheet/afc-lane-edit',
+      pageBuilder: (context, state) {
+        assert(state.extra is AfcLaneEditSheetArgs, 'Invalid extra data for AfcLaneEditSheetArgs');
+
+        // SheetContentScaffold
+        return PagedSheetPage(
+          scrollConfiguration: const SheetScrollConfiguration(),
+          key: state.pageKey,
+          name: state.name,
+          child: AfcLaneEditSheet(args: state.extra as AfcLaneEditSheetArgs),
         );
       },
     ),

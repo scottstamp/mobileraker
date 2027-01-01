@@ -17,6 +17,7 @@ import 'package:mobileraker_pro/service/ui/dashboard_layout_service.dart';
 import 'package:mobileraker_pro/spoolman/ui/spoolman_card.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../screens/dashboard/components/afc_card.dart';
 import '../screens/dashboard/components/bed_mesh_card.dart';
 import '../screens/dashboard/components/control_extruder_card.dart';
 import '../screens/dashboard/components/control_xyz_card.dart';
@@ -110,6 +111,7 @@ class DasboardCard extends StatelessWidget {
       DashboardComponentType.bedMesh => BedMeshCard(machineUUID: machineUUID),
       DashboardComponentType.gcodePreview => GCodePreviewCard(machineUUID: machineUUID),
       DashboardComponentType.gcodeConsole => ConsoleCard(machineUUID: machineUUID),
+      DashboardComponentType.afc => AfcCard(machineUUID: machineUUID),
       _ => ErrorCard(
           title: const Text('Unknown card type'),
           body: Text('The card type $type is not supported'),
@@ -139,6 +141,7 @@ class DasboardCard extends StatelessWidget {
       DashboardComponentType.webcam => WebcamCard.preview(),
       DashboardComponentType.gcodePreview => GCodePreviewCard.preview(),
       DashboardComponentType.gcodeConsole => ConsoleCard.preview(),
+      DashboardComponentType.afc => AfcCard.preview(),
       _ => Card(
           child: ListTile(
             title: Text(beautifyName(type.name)),

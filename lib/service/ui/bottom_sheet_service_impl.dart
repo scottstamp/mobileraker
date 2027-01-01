@@ -60,6 +60,7 @@ enum SheetType implements BottomSheetIdentifierMixin {
   updateLog,
   powerDevices,
   afcLaneEdit,
+  spoolPicker,
 }
 
 BottomSheetService bottomSheetServiceImpl(Ref ref) => BottomSheetServiceImpl(ref);
@@ -394,6 +395,21 @@ class BottomSheetServiceImpl implements BottomSheetService {
           key: state.pageKey,
           name: state.name,
           child: AfcLaneEditSheet(args: state.extra as AfcLaneEditSheetArgs),
+        );
+      },
+    ),
+    GoRoute(
+      name: SheetType.spoolPicker.name,
+      path: '/sheet/spool-picker',
+      pageBuilder: (context, state) {
+        assert(state.extra is PickSpoolSheetArgs, 'Invalid extra data for PickSpoolSheetArgs');
+
+        // SheetContentScaffold
+        return PagedSheetPage(
+          scrollConfiguration: const SheetScrollConfiguration(),
+          key: state.pageKey,
+          name: state.name,
+          child: SelectSpoolmanSheet.pick(args: state.extra as PickSpoolSheetArgs),
         );
       },
     ),

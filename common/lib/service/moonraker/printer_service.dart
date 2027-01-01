@@ -611,6 +611,10 @@ class PrinterService {
   Future<bool> afcSetLaneRunout(String lane, String? runoutLane) =>
       gCode('SET_RUNOUT LANE=$lane RUNOUT=${runoutLane ?? 'NONE'}');
 
+  /// Armored Turtle AFC add-on: tells AFC which Spoolman spool is in the [lane], null for none. AFC then takes the
+  /// color, material and weight of the lane from the spool. It ignores this while it does not know Spoolman.
+  Future<bool> afcSetLaneSpool(String lane, int? spoolId) => gCode('SET_SPOOL_ID LANE=$lane SPOOL_ID=${spoolId ?? ''}');
+
   /// Armored Turtle AFC add-on: loads the filament of the [lane] into the toolhead.
   Future<bool> afcLoadLane(String lane) => gCode('CHANGE_TOOL LANE=$lane');
 

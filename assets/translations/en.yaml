@@ -1681,6 +1681,8 @@ components:
     weight_invalid: Enter a weight of up to {} g
     runout: Runout lane
     runout_hint: AFC continues with this lane once the filament of this one runs out.
+    spool_hint: AFC takes color, material and weight from the Spoolman spool.
+    spool_unavailable: AFC has not found Spoolman yet. It looks for it when Klipper starts.
   ad_banner:
     failed:
       title: Ad not available

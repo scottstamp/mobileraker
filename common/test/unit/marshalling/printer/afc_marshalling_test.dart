@@ -56,6 +56,28 @@ void main() {
       expect(afc.hasMessage, isFalse);
     });
 
+    for (final (raw, expected) in [
+      ('http://spoolman.local:7912', true),
+      (null, false),
+      ('', false),
+      // What toJson makes of it, for partial updates
+      (true, true),
+      (false, false),
+    ]) {
+      test('hasSpoolman of "$raw" is $expected', () {
+        expect(Afc.fromJson({..._afcJson, 'spoolman': raw}).hasSpoolman, expected);
+      });
+    }
+
+    test('partialUpdate - keeps that AFC knows Spoolman', () {
+      final old = Afc.fromJson({..._afcJson, 'spoolman': 'http://spoolman.local:7912'});
+
+      final updated = Afc.partialUpdate(old, {'current_state': 'Loading'});
+
+      expect(updated.hasSpoolman, isTrue);
+      expect(Afc.partialUpdate(updated, {'spoolman': null}).hasSpoolman, isFalse);
+    });
+
     test('fromJson - nothing loaded', () {
       final afc = Afc.fromJson({..._afcJson, 'current_load': null});
 
@@ -180,6 +202,24 @@ void main() {
 
       expect(updated.toolLoaded, isTrue);
       expect(updated.runoutLane, 'CANVAS_2');
+    });
+
+    for (final (raw, expected) in [
+      (12, 12),
+      ('12', 12),
+      (null, null),
+      ('', null),
+    ]) {
+      test('spoolId of "$raw" is $expected', () {
+        expect(AfcLane.fromJson({..._laneJson, 'spool_id': raw}).spoolId, expected);
+      });
+    }
+
+    test('partialUpdate - spool assigned and removed', () {
+      final assigned = AfcLane.partialUpdate(AfcLane.fromJson(_laneJson), {'spool_id': 12});
+      expect(assigned.spoolId, 12);
+      expect(AfcLane.partialUpdate(assigned, {'weight': 500.0}).spoolId, 12);
+      expect(AfcLane.partialUpdate(assigned, {'spool_id': null}).spoolId, isNull);
     });
 
     for (final (raw, expected) in [

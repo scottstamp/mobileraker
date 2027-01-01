@@ -36,6 +36,10 @@ sealed class Afc with _$Afc {
     /// Names of all lanes, in the order of AFC
     @Default([]) List<String> lanes,
     @JsonKey(readValue: _readMessage) String? message,
+
+    /// AFC knows the Spoolman of Moonraker (it reports its address), so that lanes can be given a spool of it.
+    /// AFC looks for it when it starts.
+    @JsonKey(name: 'spoolman', fromJson: _hasSpoolmanFromJson) @Default(false) bool hasSpoolman,
   }) = _Afc;
 
   factory Afc.fromJson(Map<String, dynamic> json) => _$AfcFromJson(json);
@@ -51,6 +55,12 @@ sealed class Afc with _$Afc {
 }
 
 /// AFC reports `{"message": "...", "type": "..."}`, our own toJson only the text.
+// The address of Spoolman, null without one. A bool once it went through toJson
+bool _hasSpoolmanFromJson(Object? raw) => switch (raw) {
+  null || false || '' => false,
+  _ => true,
+};
+
 Object? _readMessage(Map json, String key) {
   final raw = json[key];
   if (raw is Map) return raw['message'];

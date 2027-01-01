@@ -15,6 +15,7 @@ part 'afc_lane.g.dart';
 //   "color": "#FF8B00",
 //   "material": "PLA",
 //   "weight": 806.72,
+//   "spool_id": null,
 //   "map": ["T2"],
 //   "runout_lane": null,
 //   "prep": true,
@@ -44,6 +45,9 @@ sealed class AfcLane with _$AfcLane {
 
     /// Remaining filament in gram
     @JsonKey(fromJson: _weightFromJson) double? weight,
+
+    /// ID of the Spoolman spool in the lane, null if none was assigned
+    @JsonKey(fromJson: _spoolIdFromJson) int? spoolId,
 
     /// The tools (`T0`, ...) mapped to the lane
     @JsonKey(fromJson: _mapFromJson) @Default([]) List<String> map,
@@ -86,6 +90,13 @@ final _hexColorPattern = RegExp(r'^[0-9A-F]{6}$');
 double? _weightFromJson(Object? raw) => switch (raw) {
   num() => raw.toDouble(),
   String() => double.tryParse(raw),
+  _ => null,
+};
+
+// AFC reports null for no spool. Defensive: an empty ID is what SET_SPOOL_ID takes for no spool
+int? _spoolIdFromJson(Object? raw) => switch (raw) {
+  num() => raw.toInt(),
+  String() => int.tryParse(raw),
   _ => null,
 };
 

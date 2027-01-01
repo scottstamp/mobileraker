@@ -186,6 +186,11 @@ class _PreviewPrinterService implements PrinterService {
   }
 
   @override
+  Future<bool> afcSetLaneSpool(String lane, int? spoolId) {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<bool> afcLoadLane(String lane) {
     throw UnimplementedError();
   }

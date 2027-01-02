@@ -71,15 +71,21 @@ class CustomerInfoNotifier extends _$CustomerInfoNotifier {
   }
 }
 
+/// Whether this build treats every user as a supporter, as a debug build does.
+///
+/// A self-built release has another package ID and signing key than the store app, so it cannot restore a purchase
+/// made in the store. Build it with `--dart-define=UNLOCK_SUPPORTER=true` to set this.
+const bool _unlockSupporter = kDebugMode || bool.fromEnvironment('UNLOCK_SUPPORTER');
+
 @Riverpod(keepAlive: true)
 bool isSupporter(Ref ref) {
-  if (kDebugMode) return true;
+  if (_unlockSupporter) return true;
   return ref.watch(isSupporterAsyncProvider).value == true;
 }
 
 @Riverpod(keepAlive: true)
 FutureOr<bool> isSupporterAsync(Ref ref) async {
-  if (kDebugMode) return true;
+  if (_unlockSupporter) return true;
   var customerInfo = await ref.watch(customerInfoProvider.future);
   return customerInfo.entitlements.active.containsKey('Supporter') == true;
 }

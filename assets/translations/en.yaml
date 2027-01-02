@@ -261,6 +261,7 @@ pages:
       gcode_preview_card:
         title: GCode Preview
         follow: Follow Progress
+        load: Load Preview
         kinematic_not_supported: Currently the app does not support GCode rendering for the kinematic system of this printer.
         start_preview:
           btn: Start Preview
